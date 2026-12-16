@@ -27,6 +27,20 @@ import k2
 
 class TestSymbolTable(unittest.TestCase):
 
+    def test_equality(self):
+        table = k2.SymbolTable.from_str('a 1\nb 2')
+        self.assertNotEqual(table, k2.SymbolTable.from_str('a 1\nc 2'))
+        self.assertNotEqual(table, k2.SymbolTable.from_str('a 2\nb 1'))
+        self.assertEqual(table, k2.SymbolTable.from_str('b 2\na 1'))
+        self.assertNotEqual(table, None)
+
+    def test_equality_with_mixed_symbols(self):
+        a = k2.SymbolTable()
+        b = k2.SymbolTable()
+        a.add(('word', 1))
+        b.add(('word', 1))
+        self.assertEqual(a, b)
+
     def test(self):
         s = '''
         a 1
