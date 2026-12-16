@@ -259,15 +259,10 @@ class SymbolTable(Generic[Symbol]):
     def __len__(self) -> int:
         return len(self._id2sym)
 
-    def __eq__(self, other: 'SymbolTable') -> bool:
-        if len(self) != len(other):
-            return False
-
-        for s in self.symbols:
-            if self[s] != other[s]:
-                return False
-
-        return True
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, SymbolTable):
+            return NotImplemented
+        return self._id2sym == other._id2sym
 
     @property
     def ids(self) -> List[int]:
