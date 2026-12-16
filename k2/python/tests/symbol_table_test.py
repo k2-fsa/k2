@@ -41,6 +41,23 @@ class TestSymbolTable(unittest.TestCase):
         b.add(('word', 1))
         self.assertEqual(a, b)
 
+    def test_merge_integer_symbols(self):
+        a = k2.SymbolTable(eps=0)
+        b = k2.SymbolTable(eps=0)
+        a.add(42, 1)
+        b.add(42, 1)
+        b.add(99, 3)
+        for merged in (a.merge(b), b.merge(a)):
+            self.assertEqual(merged[1], 42)
+            self.assertEqual(merged[3], 99)
+            self.assertEqual(merged.add(42), 1)
+
+        for symbol, index in [(42, 2), (99, 1)]:
+            conflict = k2.SymbolTable(eps=0)
+            conflict.add(symbol, index)
+            with self.assertRaises(AssertionError):
+                a.merge(conflict)
+
     def test(self):
         s = '''
         a 1
