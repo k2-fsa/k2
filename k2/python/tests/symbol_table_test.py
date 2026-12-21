@@ -20,12 +20,21 @@
 #
 #  ctest --verbose -R symbol_table_test_py
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import k2
 
 
 class TestSymbolTable(unittest.TestCase):
+
+    def test_utf8_file_round_trip(self):
+        table = k2.SymbolTable.from_str('한국어 1')
+        with tempfile.TemporaryDirectory() as directory:
+            filename = str(Path(directory) / 'words.txt')
+            table.to_file(filename)
+            self.assertEqual(k2.SymbolTable.from_file(filename), table)
 
     def test_equality(self):
         table = k2.SymbolTable.from_str('a 1\nb 2')
