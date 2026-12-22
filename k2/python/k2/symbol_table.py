@@ -278,9 +278,10 @@ class SymbolTable(Generic[Symbol]):
 
     @property
     def symbols(self) -> List[Symbol]:
-        '''Returns a list of symbols (e.g., strings) corresponding to
-        the integer IDs.
+        '''Returns sorted symbols, falling back to ID order if comparing
+        symbols raises TypeError.
         '''
-        ans = list(self._sym2id.keys())
-        ans.sort()
-        return ans
+        try:
+            return sorted(self._sym2id)
+        except TypeError:
+            return [self._id2sym[idx] for idx in self.ids]

@@ -54,6 +54,16 @@ class TestSymbolTable(unittest.TestCase):
         b.add(('word', 1))
         self.assertEqual(a, b)
 
+    def test_symbols_with_mixed_types(self):
+        table = k2.SymbolTable()
+        table.add(('a', 'NOUN'), 5)
+        table.add(('b', 'VERB'), 2)
+        self.assertEqual(table.symbols, ['<eps>', ('b', 'VERB'), ('a', 'NOUN')])
+
+    def test_sorted_string_symbols(self):
+        table = k2.SymbolTable.from_str('b 1\na 2')
+        self.assertEqual(table.symbols, ['<eps>', 'a', 'b'])
+
     def test_merge_integer_symbols(self):
         a = k2.SymbolTable(eps=0)
         b = k2.SymbolTable(eps=0)
