@@ -29,6 +29,10 @@ import k2
 
 class TestSymbolTable(unittest.TestCase):
 
+    def test_conflicting_implicit_epsilon(self):
+        with self.assertRaisesRegex(ValueError, '<eps>'):
+            k2.SymbolTable.from_str('<eps> 1')
+
     def test_utf8_file_round_trip(self):
         table = k2.SymbolTable.from_str('한국어 1')
         with tempfile.TemporaryDirectory() as directory:
