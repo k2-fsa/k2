@@ -64,6 +64,8 @@ class SymbolTable(Generic[Symbol]):
             assert self._id2sym[idx] == sym
 
         if 0 not in self._id2sym:
+            if self.eps in self._sym2id:
+                raise ValueError(f'{self.eps} must have ID 0')
             self._id2sym[0] = self.eps
             self._sym2id[self.eps] = 0
         else:
