@@ -213,8 +213,8 @@ class SymbolTable(Generic[Symbol]):
 
     def merge(self, other: 'SymbolTable') -> 'SymbolTable':
         '''Create a union of two SymbolTables.
-        Raises an AssertionError if the same IDs are occupied by
-        different symbols.
+        Raises an AssertionError if an ID maps to different symbols
+        or a symbol maps to different IDs.
 
         Args:
             other:
@@ -234,18 +234,20 @@ class SymbolTable(Generic[Symbol]):
         # Epsilon compatibility
         assert self.eps == other.eps, f'Mismatched epsilon symbol: ' \
                                       f'{self.eps} != {other.eps}'
-        # IDs compatibility
-        common_ids = set(self._id2sym).intersection(other._id2sym)
-        for idx in common_ids:
-            assert self[idx] == other[idx], f'ID conflict for id: {idx}, ' \
-                                            f'self[idx] = "{self[idx]}", ' \
-                                            f'other[idx] = "{other[idx]}"'
-        # Symbols compatibility
-        common_symbols = set(self._sym2id).intersection(other._sym2id)
-        for sym in common_symbols:
-            assert self[sym] == other[sym], f'ID conflict for id: {sym}, ' \
-                                            f'self[sym] = "{self[sym]}", ' \
-                                            f'other[sym] = "{other[sym]}"'
+        # Check both directions explicitly: __getitem__ interprets an
+        # integer as an ID even when it is being used as a symbol.
+        smaller, larger = self, other
+        if len(smaller) > len(larger):
+            smaller, larger = larger, smaller
+        for idx, sym in smaller._id2sym.items():
+            if idx in larger._id2sym:
+                assert larger._id2sym[idx] == sym, (
+                    f'ID conflict for id: {idx}, symbols: "{sym}" and '
+                    f'"{larger._id2sym[idx]}"')
+            if sym in larger._sym2id:
+                assert larger._sym2id[sym] == idx, (
+                    f'ID conflict for symbol: {sym}, IDs: {idx} and '
+                    f'{larger._sym2id[sym]}')
 
     def __getitem__(self, item: Union[int, Symbol]) -> Union[Symbol, int]:
         return self.get(item)
