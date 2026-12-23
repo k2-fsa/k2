@@ -500,8 +500,10 @@ torch::Tensor RaggedAny::ArgMax(
 
   Dtype t = any.GetDtype();
   FOR_REAL_AND_INT32_TYPES(t, T, {
-    T v = initial_value.is_none() ? std::numeric_limits<T>::lowest()
-                                  : initial_value.cast<T>();
+    T default_v = std::numeric_limits<T>::has_infinity
+                      ? -std::numeric_limits<T>::infinity()
+                      : std::numeric_limits<T>::lowest();
+    T v = initial_value.is_none() ? default_v : initial_value.cast<T>();
     ArgMaxPerSublist<T>(any.Specialize<T>(), v, &indexes);
   });
 
@@ -521,8 +523,10 @@ torch::Tensor RaggedAny::Max(
 
   Dtype t = any.GetDtype();
   FOR_REAL_AND_INT32_TYPES(t, T, {
-    T v = initial_value.is_none() ? std::numeric_limits<T>::lowest()
-                                  : initial_value.cast<T>();
+    T default_v = std::numeric_limits<T>::has_infinity
+                      ? -std::numeric_limits<T>::infinity()
+                      : std::numeric_limits<T>::lowest();
+    T v = initial_value.is_none() ? default_v : initial_value.cast<T>();
     Array1<T> max_values(any.Context(), num_rows);
     MaxPerSublist<T>(any.Specialize<T>(), v, &max_values);
     return ToTorch(max_values);
@@ -544,8 +548,10 @@ torch::Tensor RaggedAny::Min(
 
   Dtype t = any.GetDtype();
   FOR_REAL_AND_INT32_TYPES(t, T, {
-    T v = initial_value.is_none() ? std::numeric_limits<T>::max()
-                                  : initial_value.cast<T>();
+    T default_v = std::numeric_limits<T>::has_infinity
+                      ? std::numeric_limits<T>::infinity()
+                      : std::numeric_limits<T>::max();
+    T v = initial_value.is_none() ? default_v : initial_value.cast<T>();
     Array1<T> min_values(any.Context(), num_rows);
     MinPerSublist<T>(any.Specialize<T>(), v, &min_values);
     return ToTorch(min_values);
