@@ -635,7 +635,9 @@ class TestRaggedOps(unittest.TestCase):
                 [[float('-inf'), float('-inf')], [1.0, 2.0], []],
                 dtype=torch.float32).to(device)
             indexes = src.argmax()
-            assert indexes.tolist()[:2] == [0, 3]
+            # argmax returns flattened value indexes and selects the last
+            # index when multiple values tie for the maximum.
+            assert indexes.tolist()[:2] == [1, 3]
             assert indexes[2].item() == -1
             assert torch.equal(src.max(), torch.tensor(
                 [float('-inf'), 2.0, float('-inf')], device=device))
