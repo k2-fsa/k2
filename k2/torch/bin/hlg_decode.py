@@ -257,9 +257,7 @@ def main():
     decoding_graph = k2.Fsa.from_fsas([decoding_graph])
 
     results = {}
-    start = 0
-    while start + args.batch_size <= len(wave_list):
-
+    for start in range(0, len(wave_list), args.batch_size):
         if start % 100 == 0:
             logging.info(f"Decoding progress: {start}/{len(wave_list)}.")
 
@@ -272,8 +270,6 @@ def main():
             token_sym_table=token_sym_table,
             word_sym_table=word_sym_table,
         )
-        start += args.batch_size
-
         results.update(res)
 
     logging.info(f"results : {results}")
