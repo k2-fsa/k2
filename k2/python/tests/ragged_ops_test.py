@@ -629,6 +629,25 @@ class TestRaggedOps(unittest.TestCase):
                 expected = torch.tensor([1, 4, 7, -1, 10, 12], device=device)
                 assert torch.all(torch.eq(indexes, expected))
 
+    def test_reductions_with_infinity_defaults(self):
+        for device in self.devices:
+            src = k2.RaggedTensor(
+                [[float('-inf'), float('-inf')], [1.0, 2.0], []],
+                dtype=torch.float32).to(device)
+            indexes = src.argmax()
+            # argmax returns flattened value indexes and selects the last
+            # index when multiple values tie for the maximum.
+            assert indexes.tolist()[:2] == [1, 3]
+            assert indexes[2].item() == -1
+            assert torch.equal(src.max(), torch.tensor(
+                [float('-inf'), 2.0, float('-inf')], device=device))
+
+            src = k2.RaggedTensor(
+                [[float('inf'), float('inf')], [1.0, 2.0], []],
+                dtype=torch.float32).to(device)
+            assert torch.equal(src.min(), torch.tensor(
+                [float('inf'), 1.0, float('inf')], device=device))
+
     def test_argmax_per_sublist_three_axes(self):
         for device in self.devices:
             for dtype in self.dtypes:
