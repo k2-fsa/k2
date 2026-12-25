@@ -282,6 +282,12 @@ class Nbest(object):
                 'Some utterances contain empty ' \
                 f'n-best: {self.shape.row_splits(1)}'
 
+        # pad() only extends rows to the longest utterance in the batch.
+        width = padded_indexes.size(1)
+        if 0 < width < k:
+            extra = padded_indexes[:, -1:].expand(-1, k - width)
+            padded_indexes = torch.cat([padded_indexes, extra], dim=1)
+
         # Select the idx01's of top-k paths of each utterance
         top_k_indexes = padded_indexes[:, :k].flatten().contiguous()
 

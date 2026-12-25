@@ -47,6 +47,16 @@ class TestNbest(unittest.TestCase):
         shape = k2.RaggedShape('[[x x] [x]]')
         k2.Nbest(fsa_vec, shape)
 
+    def test_top_k_empty(self):
+        empty = k2.RaggedTensor(torch.empty((0, 0), dtype=torch.int32))
+        fsas = k2.linear_fsa(empty)
+        nbest = k2.Nbest(fsas, empty.shape)
+        assert nbest.top_k(5).shape.row_splits(1).tolist() == [0]
+
+        nbest = k2.Nbest(fsas, k2.RaggedShape('[[] []]'))
+        with self.assertRaises(AssertionError):
+            nbest.top_k(5)
+
     def test_top_k(self):
         fsa0 = k2.Fsa.from_str('''
             0 1 -1 0
@@ -102,6 +112,15 @@ class TestNbest(unittest.TestCase):
 
         expected_shape = k2.RaggedShape('[ [x x x x] [x x x x] [x x x x] ]')
         assert nbest4.shape == expected_shape
+
+        # Every utterance has fewer than k paths.
+        nbest7 = nbest.top_k(7)
+        assert nbest7.shape.row_splits(1).tolist() == [0, 7, 14, 21]
+        assert nbest7.total_scores().tolist() == [
+            [3, 0, 0, 0, 0, 0, 0],
+            [5, 4, 1, 1, 1, 1, 1],
+            [9, 8, 6, 2, 1, 1, 1],
+        ]
 
 
 if __name__ == '__main__':
