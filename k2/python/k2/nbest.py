@@ -254,16 +254,16 @@ class Nbest(object):
     def top_k(self, k: int) -> 'Nbest':
         '''Get a subset of paths in the Nbest. The resulting Nbest is regular
         in that each sequence (i.e., utterance) has the same number of
-        paths (k).
+        paths, i.e., min(k, num_paths), where num_paths is the largest number
+        of paths of any utterance in this Nbest.
 
         We select the top-k paths according to the total_scores of each path.
-        If a utterance has less than k paths, then its last path, after sorting
-        by tot_scores in descending order, is repeated so that each utterance
-        has exactly k paths.
+        If a utterance has fewer paths than that, then its last path, after
+        sorting by tot_scores in descending order, is repeated.
 
         Args:
           k:
-            Number of paths in each utterance.
+            Maximum number of paths in each utterance.
         Returns:
           Return a new Nbest with a regular shape.
         '''
@@ -282,11 +282,8 @@ class Nbest(object):
                 'Some utterances contain empty ' \
                 f'n-best: {self.shape.row_splits(1)}'
 
-        # pad() only extends rows to the longest utterance in the batch.
-        width = padded_indexes.size(1)
-        if 0 < width < k:
-            extra = padded_indexes[:, -1:].expand(-1, k - width)
-            padded_indexes = torch.cat([padded_indexes, extra], dim=1)
+        # No utterance has more than padded_indexes.size(1) paths
+        k = min(k, padded_indexes.size(1))
 
         # Select the idx01's of top-k paths of each utterance
         top_k_indexes = padded_indexes[:, :k].flatten().contiguous()
