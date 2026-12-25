@@ -103,6 +103,15 @@ class TestNbest(unittest.TestCase):
         expected_shape = k2.RaggedShape('[ [x x x x] [x x x x] [x x x x] ]')
         assert nbest4.shape == expected_shape
 
+        # Every utterance has fewer than k paths.
+        nbest7 = nbest.top_k(7)
+        assert nbest7.shape.row_splits(1).tolist() == [0, 5, 10, 15]
+        assert nbest7.total_scores().tolist() == [
+            [3, 0, 0, 0, 0],
+            [5, 4, 1, 1, 1],
+            [9, 8, 6, 2, 1],
+        ]
+
 
 if __name__ == '__main__':
     unittest.main()
