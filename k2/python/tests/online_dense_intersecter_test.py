@@ -36,6 +36,22 @@ class TestOnlineDenseIntersecter(unittest.TestCase):
                 torch.cuda.set_device(1)
                 cls.devices.append(torch.device("cuda", 1))
 
+    def test_none_decode_states(self):
+        for device in self.devices:
+            graph = k2.Fsa.from_fsas([k2.ctc_topo(2, device=device)])
+            decoder = k2.OnlineDenseIntersecter(graph, 2, 10, 2, 1, 10)
+            chunk = k2.DenseFsaVec(
+                torch.zeros(2, 2, 3, device=device),
+                torch.tensor([[0, 0, 2], [1, 0, 2]], dtype=torch.int32),
+            )
+            _, states = decoder.decode(chunk, [None, None])
+            self.assertEqual(len(states), 2)
+            lattice, _ = decoder.decode(chunk, [None, states[0]])
+            best = k2.shortest_path(lattice, use_double_scores=True)
+            # Each path has one label per frame plus the final arc.
+            self.assertEqual(best[0].labels.numel(), 3)
+            self.assertEqual(best[1].labels.numel(), 5)
+
     def test(self):
         for device in self.devices:
             vocab_size = 10

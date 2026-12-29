@@ -15,6 +15,8 @@
 # limitations under the License.
 
 from typing import List
+from typing import Optional
+from typing import Sequence
 from typing import Tuple
 
 import k2
@@ -110,7 +112,9 @@ class OnlineDenseIntersecter(object):
         return self.num_streams_
 
     def decode(
-        self, dense_fsas: DenseFsaVec, decode_states: List[DecodeStateInfo]
+        self,
+        dense_fsas: DenseFsaVec,
+        decode_states: Sequence[Optional[DecodeStateInfo]],
     ) -> Tuple[Fsa, List[DecodeStateInfo]]:
         """Does intersection/composition for current chunk of nnet_output(given
         by a DenseFsaVec), sequences in every chunk may come from different
@@ -133,7 +137,8 @@ class OnlineDenseIntersecter(object):
           how to use the list of new decoding states.
         """
         ragged_arc, arc_map, new_decode_states = self.intersecter.decode(
-            dense_fsas.dense_fsa_vec, decode_states
+            dense_fsas.dense_fsa_vec,
+            [DecodeStateInfo() if s is None else s for s in decode_states],
         )
         out_fsa = k2.utils.fsa_from_unary_function_tensor(
             self.decoding_graph, ragged_arc, arc_map
