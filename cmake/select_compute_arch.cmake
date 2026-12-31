@@ -1,6 +1,8 @@
 #
 # This file is copied from
 # https://github.com/pytorch/pytorch/blob/master/cmake/Modules_CUDA_fix/upstream/FindCUDA/select_compute_arch.cmake
+# and modified to accept compute capabilities with a two-digit major version
+# (10.x, 12.x).
 #
 #
 # Synopsis:
@@ -11,8 +13,8 @@
 #       - "Common" and "All" cover common and entire subsets of architectures
 #      ARCH_AND_PTX : NAME | NUM.NUM | NUM.NUM(NUM.NUM) | NUM.NUM+PTX
 #      NAME: Kepler Maxwell Kepler+Tegra Kepler+Tesla Maxwell+Tegra Pascal Volta Turing Ampere
-#      NUM: Any number. Only those pairs are currently accepted by NVCC though:
-#            3.5 3.7 5.0 5.2 5.3 6.0 6.2 7.0 7.2 7.5 8.0
+#      NUM: Any number, one or more digits (e.g. 8.6, 10.0, 12.1). Only the
+#            pairs supported by the installed NVCC are accepted by it.
 #      Returns LIST of flags to be added to CUDA_NVCC_FLAGS in ${out_variable}
 #      Additionally, sets ${out_variable}_readable to the resulting numeric list
 #      Example:
@@ -156,7 +158,16 @@ function(CUDA_DETECT_INSTALLED_GPUS OUT_VARIABLE)
     string(REGEX MATCHALL "[0-9]+\\.[0-9]+" compute_capabilities "${compute_capabilities}")
 
     if(run_result EQUAL 0)
-      string(REPLACE "2.1" "2.1(2.0)" compute_capabilities "${compute_capabilities}")
+      # Fermi sm_21 has no compute_21: build it as 2.1(2.0). Compare whole
+      # entries; a substring replace also turns e.g. 12.1 into 12.1(2.0).
+      set(detected_capabilities "")
+      foreach(capability IN LISTS compute_capabilities)
+        if(capability STREQUAL "2.1")
+          set(capability "2.1(2.0)")
+        endif()
+        list(APPEND detected_capabilities "${capability}")
+      endforeach()
+      set(compute_capabilities ${detected_capabilities})
       set(CUDA_GPU_DETECT_OUTPUT ${compute_capabilities}
         CACHE INTERNAL "Returned GPU architectures from detect_gpus tool" FORCE)
     endif()
@@ -219,7 +230,8 @@ function(CUDA_SELECT_NVCC_ARCH_FLAGS out_variable)
       set(add_ptx TRUE)
       set(arch_name ${CMAKE_MATCH_1})
     endif()
-    if(arch_name MATCHES "^([0-9]\\.[0-9](\\([0-9]\\.[0-9]\\))?)$")
+    # Major and minor may have more than one digit (e.g. 10.0, 12.0, 12.1).
+    if(arch_name MATCHES "^([0-9]+\\.[0-9]+(\\([0-9]+\\.[0-9]+\\))?)$")
       set(arch_bin ${CMAKE_MATCH_1})
       set(arch_ptx ${arch_bin})
     else()
