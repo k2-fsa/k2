@@ -275,7 +275,7 @@ def create_fsa_vec(fsas):
     fsa_vec = Fsa(ragged_arcs)
 
     tensor_attr_names = set(
-        name for name, _ in fsa.named_tensor_attr() for fsa in fsas)
+        name for fsa in fsas for name, _ in fsa.named_tensor_attr())
     for name in tensor_attr_names:
         values = []
         for fsa in fsas:
