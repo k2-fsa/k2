@@ -1018,6 +1018,15 @@ class TestFsa(unittest.TestCase):
         assert fsa.aux_labels == k2.RaggedTensor(
             '[ [ 1 0 2 ] [ 3 5 ] [ 5 8 9 ] ]')
 
+        fsa3 = k2.Fsa.from_str(s2)
+        with self.assertRaisesRegex(AttributeError, 'aux_labels'):
+            k2.create_fsa_vec([fsa1, fsa3])
+
+        fsa4 = k2.Fsa.from_str(s1)
+        fsa4.custom_attr = torch.tensor([1, 2], dtype=torch.int32)
+        with self.assertRaisesRegex(AttributeError, 'custom_attr'):
+            k2.create_fsa_vec([fsa4, fsa3])
+
     def test_index_fsa(self):
         for device in self.devices:
             s1 = '''
